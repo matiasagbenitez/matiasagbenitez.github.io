@@ -1,0 +1,48 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '../styles/global.css';
+import { ui, withBase, type Lang } from '../i18n';
+import { site } from '../site';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** The same page in each language, used for hreflang and the switcher. */
+  alternates: Record<Lang, string>;
+}
+
+const { lang, title, description, alternates } = Astro.props;
+const t = ui[lang];
+const canonical = new URL(Astro.url.pathname, site.url).href;
+---
+
+<!doctype html>
+<html lang={t.htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="es" href={new URL(alternates.es, site.url).href} />
+    <link rel="alternate" hreflang="en" href={new URL(alternates.en, site.url).href} />
+    <link rel="alternate" hreflang="x-default" href={new URL(alternates.es, site.url).href} />
+    <link rel="sitemap" href={withBase('/sitemap-index.xml')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={lang === 'es' ? 'es_AR' : 'en_US'} />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.skip}</a>
+    <main id="main" class="page">
+      <slot />
+    </main>
+  </body>
+</html>

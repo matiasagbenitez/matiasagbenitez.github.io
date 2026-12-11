@@ -1,0 +1,127 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import LangSwitch from './LangSwitch.astro';
+import Footer from './Footer.astro';
+import { casePath, homePath, ui, type Lang } from '../i18n';
+import { getCases } from '../cases';
+import { site } from '../site';
+
+interface Props {
+  lang: Lang;
+  slug: string;
+  entry: CollectionEntry<'cases'>;
+}
+
+const { lang, slug, entry } = Astro.props;
+const t = ui[lang];
+const { Content } = await render(entry);
+const others = (await getCases(lang)).filter((other) => other.slug !== slug);
+const alternates = { es: casePath('es', slug), en: casePath('en', slug) };
+---
+
+<Base
+  lang={lang}
+  title={`${entry.data.title} · ${site.name}`}
+  description={entry.data.summary}
+  alternates={alternates}
+>
+  <header class="head">
+    <div class="topbar">
+      <a href={homePath(lang)} class="mono back">← {t.back}</a>
+      <LangSwitch lang={lang} alternates={alternates} />
+    </div>
+    <p class="label">{t.sections.cases}</p>
+    <h1>{entry.data.title}</h1>
+    <p class="lead">{entry.data.summary}</p>
+    <p class="mono">{entry.data.tags.join(' · ')}</p>
+  </header>
+
+  <article class="prose">
+    <Content />
+  </article>
+
+  <nav class="section" aria-labelledby="others">
+    <h2 id="others" class="label">{t.otherCases}</h2>
+    <ul class="others">
+      {
+        others.map((other) => (
+          <li>
+            <a href={casePath(lang, other.slug)}>{other.entry.data.title}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <Footer lang={lang} />
+</Base>
+
+<style>
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .back {
+    text-decoration: none;
+  }
+  h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .head .mono {
+    margin: 0;
+    font-size: 12px;
+  }
+  .prose {
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+  .prose :global(h2) {
+    margin: 40px 0 12px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+  .prose :global(p) {
+    margin: 0 0 16px;
+  }
+  .prose :global(ul) {
+    margin: 0 0 16px;
+    padding-left: 20px;
+  }
+  .prose :global(li + li) {
+    margin-top: 8px;
+  }
+  .prose :global(strong) {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .prose :global(em) {
+    font-style: italic;
+  }
+  .others {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 15px;
+  }
+</style>

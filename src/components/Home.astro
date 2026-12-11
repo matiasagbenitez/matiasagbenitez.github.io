@@ -1,0 +1,218 @@
+---
+import Base from '../layouts/Base.astro';
+import LangSwitch from './LangSwitch.astro';
+import Links from './Links.astro';
+import Footer from './Footer.astro';
+import { casePath, homePath, ui, type Lang } from '../i18n';
+import { getCases } from '../cases';
+import { site } from '../site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+const cases = await getCases(lang);
+const alternates = { es: homePath('es'), en: homePath('en') };
+---
+
+<Base lang={lang} title={t.title} description={t.description} alternates={alternates}>
+  <header class="intro">
+    <div class="topbar">
+      <span class="mono">{t.location}</span>
+      <LangSwitch lang={lang} alternates={alternates} />
+    </div>
+    <h1>{site.name}</h1>
+    <p class="role">{t.role}</p>
+    <Links lang={lang} />
+  </header>
+
+  <section class="section" aria-labelledby="about">
+    <h2 id="about" class="label">{t.sections.about}</h2>
+    <p class="lead">{t.about}</p>
+  </section>
+
+  <section class="section" aria-labelledby="experience">
+    <h2 id="experience" class="label">{t.sections.experience}</h2>
+    {
+      t.experience.map((job) => (
+        <article class="job">
+          <div class="row">
+            <h3>{job.role}</h3>
+            <span class="mono">{job.period}</span>
+          </div>
+          <p class="secondary">{job.summary}</p>
+          {job.points.length > 0 && (
+            <ul>
+              {job.points.map((point) => (
+                <li>{point}</li>
+              ))}
+            </ul>
+          )}
+        </article>
+      ))
+    }
+  </section>
+
+  <section class="section" aria-labelledby="cases">
+    <h2 id="cases" class="label">{t.sections.cases}</h2>
+    <p class="secondary">{t.casesIntro}</p>
+    <ol class="cases">
+      {
+        cases.map(({ entry, slug }, index) => (
+          <li>
+            <a href={casePath(lang, slug)}>
+              <span class="mono num">{String(index + 1).padStart(2, '0')}</span>
+              <span class="body">
+                <span class="case-title">{entry.data.title}</span>
+                <span class="secondary">{entry.data.summary}</span>
+                <span class="mono tags">{entry.data.tags.slice(0, 3).join(' · ')}</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="projects">
+    <h2 id="projects" class="label">{t.sections.projects}</h2>
+    {
+      t.projects.map((project) => (
+        <article class="project">
+          <h3>{project.name}</h3>
+          <p class="secondary">{project.summary}</p>
+          <span class="mono tags">{project.tech}</span>
+        </article>
+      ))
+    }
+  </section>
+
+  <section class="section" aria-labelledby="stack">
+    <h2 id="stack" class="label">{t.sections.stack}</h2>
+    <dl class="stack">
+      {
+        t.stack.map((group) => (
+          <>
+            <dt>{group.label}</dt>
+            <dd>{group.items}</dd>
+          </>
+        ))
+      }
+    </dl>
+  </section>
+
+  <Footer lang={lang} />
+</Base>
+
+<style>
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .role {
+    margin: 0 0 6px;
+    font-size: 18px;
+    color: var(--muted);
+  }
+  h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .job,
+  .project {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+  ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  li + li {
+    margin-top: 4px;
+  }
+  .cases {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .cases li {
+    border-top: 1px solid var(--line);
+  }
+  .cases a {
+    display: flex;
+    gap: 20px;
+    padding: 20px 0;
+    text-decoration: none;
+  }
+  .cases a:hover .case-title {
+    color: var(--accent);
+  }
+  .num {
+    padding-top: 2px;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .case-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .tags {
+    font-size: 12px;
+  }
+  .stack {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 10px 16px;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  dt {
+    color: var(--subtle);
+  }
+  dd {
+    margin: 0;
+  }
+  @media (max-width: 480px) {
+    .stack {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+    }
+    dd + dt {
+      margin-top: 10px;
+    }
+  }
+</style>

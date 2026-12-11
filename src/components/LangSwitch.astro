@@ -1,0 +1,44 @@
+---
+import { langs, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  alternates: Record<Lang, string>;
+}
+
+const { lang, alternates } = Astro.props;
+---
+
+<nav aria-label={ui[lang].langNav} class="switch">
+  {
+    langs.map((code) => (
+      <a
+        href={alternates[code]}
+        hreflang={code}
+        lang={code}
+        aria-current={code === lang ? 'page' : undefined}
+      >
+        {code.toUpperCase()}
+      </a>
+    ))
+  }
+</nav>
+
+<style>
+  .switch {
+    display: flex;
+    gap: 4px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  a {
+    padding: 4px 8px;
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--subtle);
+  }
+  a[aria-current='page'] {
+    background: var(--chip);
+    color: var(--fg);
+  }
+</style>

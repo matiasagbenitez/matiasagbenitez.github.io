@@ -1,0 +1,33 @@
+---
+import { ui, withBase, type Lang } from '../i18n';
+import { site } from '../site';
+
+interface Props {
+  lang: Lang;
+  /** Short list for the footer: no email or CV, they are shown elsewhere. */
+  compact?: boolean;
+}
+
+const { lang, compact = false } = Astro.props;
+const t = ui[lang];
+
+const links = [
+  { label: t.links.github, href: site.github },
+  { label: t.links.linkedin, href: site.linkedin },
+  { label: t.links.email, href: compact ? undefined : site.email && `mailto:${site.email}` },
+  { label: t.links.cv, href: compact || !site.cv ? undefined : withBase(site.cv) },
+].filter((link): link is { label: string; href: string } => Boolean(link.href));
+---
+
+<nav aria-label={t.linksNav} class="links">
+  {links.map((link) => <a href={link.href}>{link.label}</a>)}
+</nav>
+
+<style>
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 15px;
+  }
+</style>

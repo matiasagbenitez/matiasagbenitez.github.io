@@ -1,0 +1,29 @@
+---
+import Links from './Links.astro';
+import { ui, type Lang } from '../i18n';
+import { site } from '../site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<footer class="footer">
+  <p class="contact">
+    {ui[lang].contact}
+    {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
+  </p>
+  <Links lang={lang} compact />
+</footer>
+
+<style>
+  .contact {
+    margin: 0;
+    font-size: 17px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
