@@ -30,7 +30,10 @@ const links = [
 <nav aria-label={t.linksNav} class="links">
   {
     links.map((link) => (
-      <a href={link.href}>
+      <a
+        href={link.href}
+        {...(link.icon === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+      >
         <Icon name={link.icon} />
         <span>{link.label}</span>
       </a>
