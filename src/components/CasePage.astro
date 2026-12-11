@@ -2,6 +2,7 @@
 import { render, type CollectionEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import LangSwitch from './LangSwitch.astro';
+import ThemeToggle from './ThemeToggle.astro';
 import Footer from './Footer.astro';
 import { casePath, homePath, ui, type Lang } from '../i18n';
 import { getCases } from '../cases';
@@ -29,7 +30,10 @@ const alternates = { es: casePath('es', slug), en: casePath('en', slug) };
   <header class="head">
     <div class="topbar">
       <a href={homePath(lang)} class="mono back">← {t.back}</a>
-      <LangSwitch lang={lang} alternates={alternates} />
+      <div class="controls">
+        <ThemeToggle lang={lang} />
+        <LangSwitch lang={lang} alternates={alternates} />
+      </div>
     </div>
     <p class="label">{t.sections.cases}</p>
     <h1>{entry.data.title}</h1>

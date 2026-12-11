@@ -30,6 +30,7 @@ export const ui = {
     location: place('Remoto'),
     skip: 'Saltar al contenido',
     langNav: 'Idioma',
+    darkMode: 'Modo oscuro',
     linksNav: 'Enlaces',
     links: { github: 'GitHub', linkedin: 'LinkedIn', email: 'Email', cv: 'CV (PDF)' },
     sections: {
@@ -97,6 +98,7 @@ export const ui = {
     location: place('Remote'),
     skip: 'Skip to content',
     langNav: 'Language',
+    darkMode: 'Dark mode',
     linksNav: 'Links',
     links: { github: 'GitHub', linkedin: 'LinkedIn', email: 'Email', cv: 'Résumé (PDF)' },
     sections: {

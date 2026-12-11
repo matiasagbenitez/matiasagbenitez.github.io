@@ -38,6 +38,14 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
     <meta property="og:locale" content={lang === 'es' ? 'es_AR' : 'en_US'} />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
+    <script is:inline>
+      // Runs before the first paint so the saved theme never flashes.
+      (() => {
+        const saved = localStorage.getItem('theme');
+        const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved : system;
+      })();
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">{t.skip}</a>
