@@ -1,0 +1,480 @@
+---
+import { ui, type Lang } from '../i18n';
+import type { SequenceSpec } from '../diagrams/types';
+
+interface Props {
+  lang: Lang;
+  spec: SequenceSpec;
+}
+
+const { lang, spec } = Astro.props;
+const t = ui[lang].diagram;
+
+const WIDTH = 720;
+const MARGIN = 80;
+const HEAD = 50;
+const ROW = 38;
+const DIVIDER_ROW = 42;
+
+const laneX = new Map(
+  spec.lanes.map((lane, i) => [lane.id, MARGIN + (i * (WIDTH - 2 * MARGIN)) / Math.max(spec.lanes.length - 1, 1)]),
+);
+const spacing = (WIDTH - 2 * MARGIN) / Math.max(spec.lanes.length - 1, 1);
+const BOX = Math.min(136, spacing - 10);
+const x = (id: string) => {
+  const value = laneX.get(id);
+  if (value === undefined) throw new Error(`Unknown lane "${id}" in diagram "${spec.title}"`);
+  return value;
+};
+
+let cursor = HEAD + 30;
+const rows = spec.steps.map((step) => {
+  const height = step.kind === 'divider' ? DIVIDER_ROW : ROW;
+  const y = cursor + height / 2;
+  cursor += height;
+  return { step, y };
+});
+const height = cursor + 16;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section class="diagram" aria-labelledby="diagram-heading">
+<h2 id="diagram-heading">{t.heading}</h2>
+<figure class="seq" data-seq>
+  <figcaption class="label">{spec.title}</figcaption>
+
+  <div class="scroll-wrap">
+  <div class="scroll">
+    <svg viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={spec.title}>
+      {
+        spec.lanes.map((lane) => (
+          <g class="lane" data-lane={lane.id}>
+            <line class="lifeline" x1={x(lane.id)} x2={x(lane.id)} y1={HEAD} y2={height - 8} />
+            <rect class="lane-box" x={x(lane.id) - BOX / 2} y="6" width={BOX} height={HEAD - 8} rx="7" />
+            <text class="lane-name" x={x(lane.id)} y="24" text-anchor="middle">
+              {lane.label}
+            </text>
+            {lane.sub && (
+              <text class="lane-sub" x={x(lane.id)} y="39" text-anchor="middle">
+                {lane.sub}
+              </text>
+            )}
+          </g>
+        ))
+      }
+
+      {
+        rows.map(({ step, y }) => {
+          if (step.kind === 'divider') {
+            return (
+              <g class="step divider" data-caption={step.caption} data-lanes="">
+                <line class="rule" x1="16" x2={WIDTH - 16} y1={y} y2={y} />
+                <text class="tag" x={WIDTH / 2} y={y + 4} text-anchor="middle">
+                  {step.label}
+                </text>
+              </g>
+            );
+          }
+          const from = x(step.from);
+          const to = x(step.to);
+          if (step.from === step.to) {
+            const dir = step.side === 'left' ? -1 : 1;
+            return (
+              <g class:list={['step', { alert: step.alert }]} data-caption={step.caption} data-lanes={step.from}>
+                <path
+                  class="wire"
+                  pathLength="1"
+                  d={`M${from + dir} ${y - 7}H${from + dir * 22}V${y + 7}H${from + dir * 4}`}
+                />
+                <polygon
+                  class="tip"
+                  points={`${from + dir * 3},${y + 7} ${from + dir * 9},${y + 3.5} ${from + dir * 9},${y + 10.5}`}
+                />
+                <text class="tag" x={from + dir * 30} y={y + 4} text-anchor={dir > 0 ? 'start' : 'end'}>
+                  {step.label}
+                </text>
+              </g>
+            );
+          }
+          const dir = Math.sign(to - from);
+          const tip = to - dir * 2;
+          return (
+            <g class:list={['step', { alert: step.alert }]} data-caption={step.caption} data-lanes={`${step.from} ${step.to}`}>
+              <line class="wire" pathLength="1" x1={from + dir * 2} x2={tip - dir * 5} y1={y} y2={y} />
+              <polygon class="tip" points={`${tip},${y} ${tip - dir * 7},${y - 4} ${tip - dir * 7},${y + 4}`} />
+              <text class="tag" x={(from + to) / 2} y={y - 7} text-anchor="middle">
+                {step.label}
+              </text>
+            </g>
+          );
+        })
+      }
+    </svg>
+  </div>
+  </div>
+  <p class="mono hint" aria-hidden="true">{t.swipe}</p>
+
+  <div class="bar" hidden>
+    <span class="mono count" aria-hidden="true">00/{pad(spec.steps.length)}</span>
+    <p class="caption" aria-live="polite"></p>
+    <div class="buttons">
+      <button type="button" data-action="prev" aria-label={t.prev}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+      </button>
+      <button type="button" data-action="toggle" aria-label={t.pause} data-play={t.play} data-pause={t.pause}>
+        <svg class="when-playing" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg>
+        <svg class="when-paused" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>
+      </button>
+      <button type="button" data-action="next" aria-label={t.next}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+      </button>
+    </div>
+  </div>
+</figure>
+</section>
+
+<script>
+  const STEP_MS = 1900;
+  const DIVIDER_MS = 1500;
+  const END_MS = 4500;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('[data-seq]').forEach((figure) => {
+    const steps = [...figure.querySelectorAll<SVGGElement>('.step')];
+    const lanes = [...figure.querySelectorAll<SVGGElement>('.lane')];
+    const bar = figure.querySelector<HTMLElement>('.bar');
+    const count = figure.querySelector<HTMLElement>('.count');
+    const caption = figure.querySelector<HTMLElement>('.caption');
+    const toggle = figure.querySelector<HTMLButtonElement>('[data-action="toggle"]');
+    if (!bar || !count || !caption || !toggle || steps.length === 0) return;
+
+    const total = String(steps.length).padStart(2, '0');
+    let index = -1;
+    let playing = false;
+    let userPaused = reducedMotion;
+    let visible = false;
+    let timer: number | undefined;
+
+    figure.dataset.js = '';
+    bar.hidden = false;
+
+    // On narrow screens the diagram scrolls sideways: hint at it until the visitor reaches the end.
+    const scroller = figure.querySelector<HTMLElement>('.scroll');
+    const updateOverflow = () => {
+      if (!scroller) return;
+      const overflow = scroller.scrollWidth - scroller.clientWidth > 4;
+      figure.toggleAttribute('data-overflow', overflow);
+      figure.toggleAttribute('data-at-end', scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 4);
+    };
+    scroller?.addEventListener('scroll', updateOverflow, { passive: true });
+    window.addEventListener('resize', updateOverflow);
+    updateOverflow();
+
+    const show = (next: number) => {
+      index = next;
+      steps.forEach((step, i) => {
+        step.classList.toggle('done', i < index);
+        step.classList.toggle('current', i === index);
+      });
+      const active = (steps[index]?.dataset.lanes ?? '').split(' ');
+      lanes.forEach((lane) => lane.classList.toggle('on', active.includes(lane.dataset.lane ?? '')));
+      count.textContent = `${String(index + 1).padStart(2, '0')}/${total}`;
+      caption.textContent = steps[index]?.dataset.caption ?? '';
+    };
+
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (!playing) return;
+      const atEnd = index >= steps.length - 1;
+      const delay = atEnd ? END_MS : steps[index]?.classList.contains('divider') ? DIVIDER_MS : STEP_MS;
+      timer = window.setTimeout(() => {
+        show(atEnd ? 0 : index + 1);
+        schedule();
+      }, delay);
+    };
+
+    const setPlaying = (value: boolean) => {
+      playing = value;
+      figure.toggleAttribute('data-playing', value);
+      toggle.setAttribute('aria-label', (value ? toggle.dataset.pause : toggle.dataset.play) ?? '');
+      if (value && index < 0) show(0);
+      schedule();
+    };
+
+    figure.querySelector('[data-action="prev"]')?.addEventListener('click', () => {
+      userPaused = true;
+      setPlaying(false);
+      show(Math.max(index - 1, 0));
+    });
+    figure.querySelector('[data-action="next"]')?.addEventListener('click', () => {
+      userPaused = true;
+      setPlaying(false);
+      show(Math.min(index + 1, steps.length - 1));
+    });
+    toggle.addEventListener('click', () => {
+      userPaused = playing;
+      if (!playing && index >= steps.length - 1) show(-1);
+      setPlaying(!playing);
+    });
+
+    // Reduced motion: start with the whole flow drawn and let the visitor step through it.
+    show(reducedMotion ? steps.length - 1 : -1);
+    setPlaying(false);
+
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = Boolean(entry?.isIntersecting);
+        if (visible && !userPaused) setPlaying(true);
+        if (!visible && playing) setPlaying(false);
+      },
+      { threshold: 0.35 },
+    ).observe(figure);
+  });
+</script>
+
+<style>
+  /* The page puts a large gap between blocks; the diagram closes the case, so it sits as close as a prose section. */
+  .diagram {
+    margin-top: -48px;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .seq {
+    margin: 0;
+    padding: 16px 16px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  figcaption {
+    margin: 0 0 12px;
+  }
+  .scroll {
+    overflow-x: auto;
+  }
+  .scroll-wrap {
+    position: relative;
+  }
+  .scroll-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 48px;
+    background: linear-gradient(to right, transparent, var(--bg));
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .seq[data-overflow]:not([data-at-end]) .scroll-wrap::after {
+    opacity: 1;
+  }
+  .hint {
+    display: none;
+    margin: 8px 0 0;
+    font-size: 11px;
+    text-align: right;
+  }
+  .seq[data-overflow] .hint {
+    display: block;
+  }
+  svg {
+    display: block;
+  }
+  .scroll > svg {
+    width: 100%;
+    min-width: 600px;
+    height: auto;
+    font-family: var(--mono);
+  }
+
+  .lifeline {
+    stroke: var(--line);
+    stroke-dasharray: 3 4;
+  }
+  .lane-box {
+    fill: var(--bg);
+    stroke: var(--line);
+    transition: stroke 0.3s ease;
+  }
+  .lane.on .lane-box {
+    stroke: var(--accent);
+  }
+  .lane-name {
+    fill: var(--fg);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .lane-sub {
+    fill: var(--subtle);
+    font-size: 10px;
+  }
+
+  .wire {
+    fill: none;
+    stroke: var(--subtle);
+    stroke-width: 1.25;
+  }
+  .rule {
+    stroke: var(--line);
+    stroke-dasharray: 2 4;
+  }
+  .tip {
+    fill: var(--subtle);
+  }
+  .tag {
+    fill: var(--muted);
+    font-size: 12px;
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+  }
+  .divider .tag {
+    fill: var(--subtle);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-size: 10px;
+  }
+
+  /* With JavaScript, steps appear one by one; without it, the whole flow is drawn. */
+  .seq[data-js] .step {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .seq[data-js] .step.done,
+  .seq[data-js] .step.current {
+    opacity: 1;
+  }
+  .step.current .wire {
+    stroke: var(--accent);
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 0.5s ease-out forwards;
+  }
+  .step.current .tip {
+    fill: var(--accent);
+    opacity: 0;
+    animation: appear 0.2s ease 0.45s forwards;
+  }
+  .step.current .tag {
+    fill: var(--fg);
+    opacity: 0;
+    animation: appear 0.3s ease 0.15s forwards;
+  }
+  .step.alert .wire,
+  .step.alert.current .wire {
+    stroke: var(--danger);
+  }
+  .step.alert .tip,
+  .step.alert.current .tip,
+  .step.alert .tag,
+  .step.alert.current .tag {
+    fill: var(--danger);
+  }
+  @keyframes draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes appear {
+    to {
+      opacity: 1;
+    }
+  }
+
+  .bar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
+    gap: 12px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .bar[hidden] {
+    display: none;
+  }
+  .count {
+    padding-top: 2px;
+    font-size: 12px;
+  }
+  .caption {
+    margin: 0;
+    min-height: 3em;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .buttons {
+    display: flex;
+    gap: 4px;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  button:hover {
+    color: var(--fg);
+    border-color: var(--subtle);
+  }
+  button svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .when-paused path {
+    fill: currentColor;
+    stroke: none;
+  }
+  .seq:not([data-playing]) .when-playing,
+  .seq[data-playing] .when-paused {
+    display: none;
+  }
+
+  @media (max-width: 560px) {
+    .diagram {
+      margin-top: -32px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .bar {
+      grid-template-columns: auto 1fr;
+    }
+    .buttons {
+      grid-column: 1 / -1;
+      justify-content: flex-end;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step.current .wire,
+    .step.current .tip,
+    .step.current .tag {
+      animation: none;
+      opacity: 1;
+      stroke-dashoffset: 0;
+    }
+    .seq[data-js] .step,
+    .lane-box {
+      transition: none;
+    }
+  }
+</style>

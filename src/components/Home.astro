@@ -1,9 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
-import LangSwitch from './LangSwitch.astro';
-import ThemeToggle from './ThemeToggle.astro';
-import Links from './Links.astro';
 import Footer from './Footer.astro';
+import SiteHeader from './SiteHeader.astro';
+import Proof from './Proof.astro';
 import { casePath, homePath, ui, type Lang } from '../i18n';
 import { getCases } from '../cases';
 import { site } from '../site';
@@ -19,18 +18,7 @@ const alternates = { es: homePath('es'), en: homePath('en') };
 ---
 
 <Base lang={lang} title={t.title} description={t.description} alternates={alternates}>
-  <header class="intro">
-    <div class="topbar">
-      <span class="mono">{t.location}</span>
-      <div class="controls">
-        <ThemeToggle lang={lang} />
-        <LangSwitch lang={lang} alternates={alternates} />
-      </div>
-    </div>
-    <h1>{site.name}</h1>
-    <p class="role">{t.role}</p>
-    <Links lang={lang} />
-  </header>
+  <SiteHeader lang={lang} alternates={alternates} home />
 
   <section class="section" aria-labelledby="about">
     <h2 id="about" class="label">{t.sections.about}</h2>
@@ -65,7 +53,7 @@ const alternates = { es: homePath('es'), en: homePath('en') };
     <ol class="cases">
       {
         cases.map(({ entry, slug }, index) => (
-          <li>
+          <li id={`case-${slug}`}>
             <a href={casePath(lang, slug)}>
               <span class="mono num">{String(index + 1).padStart(2, '0')}</span>
               <span class="body">
@@ -85,9 +73,32 @@ const alternates = { es: homePath('es'), en: homePath('en') };
     {
       t.projects.map((project) => (
         <article class="project">
-          <h3>{project.name}</h3>
+          <div class="project-head">
+            <h3>{project.name}</h3>
+            {'live' in project && (
+              <span class="badge">
+                <span class="dot" aria-hidden="true" />
+                {t.live}
+              </span>
+            )}
+          </div>
           <p class="secondary">{project.summary}</p>
           <span class="mono tags">{project.tech}</span>
+        </article>
+      ))
+    }
+  </section>
+
+  <section class="section" aria-labelledby="education">
+    <h2 id="education" class="label">{t.sections.education}</h2>
+    {
+      t.education.map((item) => (
+        <article class="job">
+          <div class="row">
+            <h3>{'proof' in item ? <Proof lang={lang}>{item.degree}</Proof> : item.degree}</h3>
+            <span class="mono">{item.period}</span>
+          </div>
+          <p class="secondary">{item.institution}</p>
         </article>
       ))
     }
@@ -111,28 +122,30 @@ const alternates = { es: homePath('es'), en: homePath('en') };
 </Base>
 
 <style>
-  .intro {
+  .project-head {
     display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .topbar {
-    display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    gap: 6px 10px;
   }
-  h1 {
-    margin: 0;
-    font-size: 30px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    color: var(--ok);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.6;
+    white-space: nowrap;
   }
-  .role {
-    margin: 0 0 6px;
-    font-size: 18px;
-    color: var(--muted);
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
   }
   h3 {
     margin: 0;
@@ -170,6 +183,7 @@ const alternates = { es: homePath('es'), en: homePath('en') };
   }
   .cases li {
     border-top: 1px solid var(--line);
+    scroll-margin-top: 96px;
   }
   .cases a {
     display: flex;
@@ -198,7 +212,7 @@ const alternates = { es: homePath('es'), en: homePath('en') };
   }
   .stack {
     display: grid;
-    grid-template-columns: 110px minmax(0, 1fr);
+    grid-template-columns: 128px minmax(0, 1fr);
     gap: 10px 16px;
     margin: 0;
     font-size: 15px;

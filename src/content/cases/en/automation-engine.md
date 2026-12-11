@@ -1,19 +1,19 @@
 ---
 title: An automation engine that runs in shadow mode first
-summary: Per-company rules without code, shadow runs before going live, leases with fencing and human-in-the-loop waits.
+summary: Configurable rules without code, shadow runs before going live, leases with fencing and human-in-the-loop waits.
 tags: [event-driven architecture, leases & fencing, idempotency, shadow mode, human-in-the-loop]
 order: 2
 ---
 
 ## The problem
 
-Each insurer wanted different rules for its claims: what to do when a document arrives, when to change a status, when to wait for a person. Hard-coding every variant didn't scale.
+Each customer of the platform wanted different rules for its workflows: what to do when a document arrives, when to change a status, when to wait for a person. Hard-coding every variant doesn't scale.
 
 ## The decision
 
-Split the system in two. On one side, **capabilities that produce facts** about claims. On the other, **an engine that decides what to do with those facts**, configurable per company without code.
+Split the system in two. On one side, **capabilities that produce facts** about domain entities. On the other, **an engine that decides what to do with those facts**, configurable without code.
 
-## How I built it
+## How it's built
 
 - **Before touching anything**, an initial stage of characterization tests as a safety net.
 - **Shadow mode:** every rule first runs with no side effects and records what it *would have done*. Only once the result is convincing does it go live.

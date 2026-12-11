@@ -1,9 +1,10 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import LangSwitch from './LangSwitch.astro';
-import ThemeToggle from './ThemeToggle.astro';
+import SiteHeader from './SiteHeader.astro';
 import Footer from './Footer.astro';
+import SequenceDiagram from './SequenceDiagram.astro';
+import { diagrams } from '../diagrams';
 import { casePath, homePath, ui, type Lang } from '../i18n';
 import { getCases } from '../cases';
 import { site } from '../site';
@@ -19,6 +20,7 @@ const t = ui[lang];
 const { Content } = await render(entry);
 const others = (await getCases(lang)).filter((other) => other.slug !== slug);
 const alternates = { es: casePath('es', slug), en: casePath('en', slug) };
+const diagram = diagrams[slug]?.[lang];
 ---
 
 <Base
@@ -27,15 +29,10 @@ const alternates = { es: casePath('es', slug), en: casePath('en', slug) };
   description={entry.data.summary}
   alternates={alternates}
 >
+  <SiteHeader lang={lang} alternates={alternates} />
+
   <header class="head">
-    <div class="topbar">
-      <a href={homePath(lang)} class="mono back">← {t.back}</a>
-      <div class="controls">
-        <ThemeToggle lang={lang} />
-        <LangSwitch lang={lang} alternates={alternates} />
-      </div>
-    </div>
-    <p class="label">{t.sections.cases}</p>
+    <a href={`${homePath(lang)}#case-${slug}`} class="mono back">← {t.back}</a>
     <h1>{entry.data.title}</h1>
     <p class="lead">{entry.data.summary}</p>
     <p class="mono">{entry.data.tags.join(' · ')}</p>
@@ -44,6 +41,8 @@ const alternates = { es: casePath('es', slug), en: casePath('en', slug) };
   <article class="prose">
     <Content />
   </article>
+
+  {diagram && <SequenceDiagram lang={lang} spec={diagram} />}
 
   <nav class="section" aria-labelledby="others">
     <h2 id="others" class="label">{t.otherCases}</h2>
@@ -67,14 +66,9 @@ const alternates = { es: casePath('es', slug), en: casePath('en', slug) };
     flex-direction: column;
     gap: 14px;
   }
-  .topbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 24px;
-  }
   .back {
+    align-self: flex-start;
+    margin-bottom: 10px;
     text-decoration: none;
   }
   h1 {

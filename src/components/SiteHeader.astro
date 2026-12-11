@@ -1,0 +1,105 @@
+---
+import { Image } from 'astro:assets';
+import profile from '../assets/profile.jpg';
+import LangSwitch from './LangSwitch.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import Links from './Links.astro';
+import { homePath, ui, type Lang } from '../i18n';
+import { site } from '../site';
+
+interface Props {
+  lang: Lang;
+  alternates: Record<Lang, string>;
+  /** On the home page the name is the page's h1; elsewhere it links back home. */
+  home?: boolean;
+}
+
+const { lang, alternates, home = false } = Astro.props;
+const t = ui[lang];
+---
+
+<header class="intro">
+  <div class="topbar">
+    <span class="mono">{t.location}</span>
+    <div class="controls">
+      <LangSwitch lang={lang} alternates={alternates} />
+      <ThemeToggle lang={lang} />
+    </div>
+  </div>
+  <div class="identity">
+    <Image src={profile} alt="" width={176} height={176} class="avatar" loading="eager" />
+    <div class="name">
+      {
+        home ? (
+          <h1>{site.name}</h1>
+        ) : (
+          <p class="site-name">
+            <a href={homePath(lang)}>{site.name}</a>
+          </p>
+        )
+      }
+      <p class="role">{t.role}</p>
+    </div>
+  </div>
+  <Links lang={lang} />
+</header>
+
+<style>
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  h1,
+  .site-name {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--fg);
+  }
+  .site-name a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .site-name a:hover {
+    color: var(--accent);
+  }
+  .identity {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin: 8px 0 6px;
+  }
+  .avatar {
+    width: 88px;
+    height: 88px;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--chip);
+  }
+  .name {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .role {
+    margin: 0;
+    font-size: 18px;
+    color: var(--muted);
+  }
+  @media (max-width: 480px) {
+    .avatar {
+      width: 64px;
+      height: 64px;
+    }
+  }
+</style>

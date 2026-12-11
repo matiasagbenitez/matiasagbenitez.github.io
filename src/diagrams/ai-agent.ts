@@ -1,0 +1,251 @@
+import type { Lang } from '../i18n';
+import type { SequenceSpec } from './types';
+
+export const aiAgent: Record<Lang, SequenceSpec> = {
+  es: {
+    title: 'Sesión sin estado, tool use, guardas de evidencia y una persona que decide',
+    lanes: [
+      { id: 'person', label: 'Persona', sub: 'revisa' },
+      { id: 'platform', label: 'Plataforma', sub: 'eventos y acciones' },
+      { id: 'agent', label: 'Agente', sub: 'orquestador' },
+      { id: 'db', label: 'Base de datos', sub: 'memoria' },
+      { id: 'llm', label: 'LLM', sub: 'razona' },
+    ],
+    steps: [
+      {
+        kind: 'divider',
+        label: 'un evento despierta al agente',
+        caption: 'Los eventos son avisos, no datos.',
+      },
+      {
+        from: 'platform',
+        to: 'agent',
+        label: 'evento: documento.agregado',
+        caption: 'Un cambio en el expediente despierta al agente. El evento no trae el estado.',
+      },
+      {
+        from: 'agent',
+        to: 'db',
+        label: 'lee el estado vigente',
+        caption: 'El estado se lee siempre de la base, nunca del evento ni de una sesión anterior.',
+      },
+      {
+        from: 'agent',
+        to: 'agent',
+        label: 'huella cambió → hay algo nuevo',
+        caption: 'Una huella del estado decide si vale la pena analizar. Si nada cambió, no se gasta un análisis.',
+      },
+      {
+        from: 'agent',
+        to: 'agent',
+        label: 'topes de gasto y análisis ✓',
+        caption: 'Antes de llamar al modelo, verifica los topes del expediente.',
+      },
+      {
+        kind: 'divider',
+        label: 'sesión sin estado + tool use',
+        caption: 'La memoria vive en la plataforma. El proveedor no guarda nada entre análisis.',
+      },
+      {
+        from: 'agent',
+        to: 'llm',
+        label: 'estado + observaciones abiertas',
+        caption: 'Cada análisis es una sesión nueva que recibe el estado vigente y las observaciones que siguen abiertas.',
+      },
+      {
+        from: 'llm',
+        to: 'agent',
+        label: 'tool_use: consultar_historial',
+        caption: 'Si necesita más contexto, el modelo lo pide con herramientas propias de la plataforma.',
+      },
+      {
+        from: 'agent',
+        to: 'db',
+        label: 'ejecuta la consulta',
+        caption: 'La plataforma ejecuta la herramienta. El modelo nunca toca la base.',
+      },
+      {
+        from: 'agent',
+        to: 'llm',
+        label: 'tool_result',
+        caption: 'Le devuelve el resultado y el modelo sigue razonando.',
+      },
+      {
+        from: 'llm',
+        to: 'agent',
+        label: 'observaciones + evidencia + propuestas',
+        caption: 'Responde con observaciones, la evidencia que las respalda y acciones propuestas.',
+      },
+      {
+        kind: 'divider',
+        label: 'guardas contra alucinaciones',
+        caption: 'Antes de mostrar nada, la plataforma verifica la respuesta.',
+      },
+      {
+        from: 'agent',
+        to: 'agent',
+        alert: true,
+        label: 'evidencia no enviada → se descarta',
+        caption: 'Toda evidencia citada tiene que existir en lo que se le envió. Si no existe, la observación se descarta.',
+      },
+      {
+        from: 'agent',
+        to: 'agent',
+        label: 'toda observación abierta con veredicto',
+        caption: 'Cada observación abierta necesita un veredicto explícito: que el modelo se olvide de algo no lo resuelve.',
+      },
+      {
+        from: 'agent',
+        to: 'db',
+        label: 'guarda observaciones y propuestas',
+        caption: 'Lo que pasó las guardas queda en la memoria del expediente, con su evidencia.',
+      },
+      {
+        kind: 'divider',
+        label: 'una persona decide',
+        caption: 'El modelo propone. Ninguna acción se ejecuta sin una persona.',
+      },
+      {
+        from: 'agent',
+        to: 'person',
+        label: 'propuesta: pedir documento',
+        caption: 'Las propuestas aparecen como acciones de un clic, con la evidencia a la vista.',
+      },
+      {
+        from: 'person',
+        to: 'platform',
+        label: 'acepta',
+        caption: 'La persona acepta o descarta. Las descartadas también quedan registradas.',
+      },
+      {
+        from: 'platform',
+        to: 'platform',
+        label: 'ejecuta la acción',
+        caption: 'La plataforma ejecuta la acción con los permisos de esa persona.',
+      },
+    ],
+  },
+  en: {
+    title: 'Stateless session, tool use, evidence guards and a person who decides',
+    lanes: [
+      { id: 'person', label: 'Person', sub: 'reviews' },
+      { id: 'platform', label: 'Platform', sub: 'events & actions' },
+      { id: 'agent', label: 'Agent', sub: 'orchestrator' },
+      { id: 'db', label: 'Database', sub: 'memory' },
+      { id: 'llm', label: 'LLM', sub: 'reasons' },
+    ],
+    steps: [
+      {
+        kind: 'divider',
+        label: 'an event wakes the agent',
+        caption: 'Events are signals, not data.',
+      },
+      {
+        from: 'platform',
+        to: 'agent',
+        label: 'event: document.added',
+        caption: 'A change in the case file wakes the agent. The event does not carry the state.',
+      },
+      {
+        from: 'agent',
+        to: 'db',
+        label: 'reads the current state',
+        caption: 'State is always read from the database, never from the event or from a previous session.',
+      },
+      {
+        from: 'agent',
+        to: 'agent',
+        label: 'fingerprint changed → something new',
+        caption: 'A fingerprint of the state decides whether an analysis is worth it. If nothing changed, none is spent.',
+      },
+      {
+        from: 'agent',
+        to: 'agent',
+        label: 'spend and run caps ✓',
+        caption: "Before calling the model, it checks the case file's caps.",
+      },
+      {
+        kind: 'divider',
+        label: 'stateless session + tool use',
+        caption: 'Memory lives on the platform. The provider keeps nothing between analyses.',
+      },
+      {
+        from: 'agent',
+        to: 'llm',
+        label: 'state + open observations',
+        caption: 'Each analysis is a new session that receives the current state and the observations still open.',
+      },
+      {
+        from: 'llm',
+        to: 'agent',
+        label: 'tool_use: query_history',
+        caption: "When it needs more context, the model asks for it through the platform's own tools.",
+      },
+      {
+        from: 'agent',
+        to: 'db',
+        label: 'runs the query',
+        caption: 'The platform runs the tool. The model never touches the database.',
+      },
+      {
+        from: 'agent',
+        to: 'llm',
+        label: 'tool_result',
+        caption: 'It returns the result and the model keeps reasoning.',
+      },
+      {
+        from: 'llm',
+        to: 'agent',
+        label: 'observations + evidence + proposals',
+        caption: 'It answers with observations, the evidence behind them and proposed actions.',
+      },
+      {
+        kind: 'divider',
+        label: 'guards against hallucinations',
+        caption: 'Before showing anything, the platform checks the answer.',
+      },
+      {
+        from: 'agent',
+        to: 'agent',
+        alert: true,
+        label: 'evidence not sent → dropped',
+        caption: 'Every piece of cited evidence must exist in what was sent. If it does not, the observation is dropped.',
+      },
+      {
+        from: 'agent',
+        to: 'agent',
+        label: 'every open observation gets a verdict',
+        caption: 'Every open observation needs an explicit verdict: the model forgetting something does not resolve it.',
+      },
+      {
+        from: 'agent',
+        to: 'db',
+        label: 'stores observations and proposals',
+        caption: "Whatever passed the guards goes into the case file's memory, with its evidence.",
+      },
+      {
+        kind: 'divider',
+        label: 'a person decides',
+        caption: 'The model proposes. No action runs without a person.',
+      },
+      {
+        from: 'agent',
+        to: 'person',
+        label: 'proposal: request a document',
+        caption: 'Proposals show up as one-click actions, with the evidence in view.',
+      },
+      {
+        from: 'person',
+        to: 'platform',
+        label: 'accepts',
+        caption: 'The person accepts or dismisses. Dismissed proposals are recorded too.',
+      },
+      {
+        from: 'platform',
+        to: 'platform',
+        label: 'runs the action',
+        caption: "The platform runs the action with that person's permissions.",
+      },
+    ],
+  },
+};

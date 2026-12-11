@@ -1,26 +1,41 @@
 ---
+import Icon, { type IconName } from './Icon.astro';
 import { ui, withBase, type Lang } from '../i18n';
 import { site } from '../site';
 
 interface Props {
   lang: Lang;
-  /** Short list for the footer: no email or CV, they are shown elsewhere. */
+  /** Short list for the footer: no email or CV (the footer shows the email on its own). */
   compact?: boolean;
+}
+
+interface Link {
+  icon: IconName;
+  label: string;
+  href: string;
 }
 
 const { lang, compact = false } = Astro.props;
 const t = ui[lang];
 
 const links = [
-  { label: t.links.github, href: site.github },
-  { label: t.links.linkedin, href: site.linkedin },
-  { label: t.links.email, href: compact ? undefined : site.email && `mailto:${site.email}` },
-  { label: t.links.cv, href: compact || !site.cv ? undefined : withBase(site.cv) },
-].filter((link): link is { label: string; href: string } => Boolean(link.href));
+  { icon: 'github', label: t.links.github, href: site.github },
+  { icon: 'linkedin', label: t.links.linkedin, href: site.linkedin },
+  { icon: 'email', label: t.links.email, href: compact ? undefined : site.email && `mailto:${site.email}` },
+  { icon: 'whatsapp', label: t.links.whatsapp, href: site.whatsapp && `https://wa.me/${site.whatsapp}` },
+  { icon: 'cv', label: t.links.cv, href: compact || !site.cv ? undefined : withBase(site.cv) },
+].filter((link): link is Link => Boolean(link.href));
 ---
 
 <nav aria-label={t.linksNav} class="links">
-  {links.map((link) => <a href={link.href}>{link.label}</a>)}
+  {
+    links.map((link) => (
+      <a href={link.href}>
+        <Icon name={link.icon} />
+        <span>{link.label}</span>
+      </a>
+    ))
+  }
 </nav>
 
 <style>
@@ -29,5 +44,16 @@ const links = [
     flex-wrap: wrap;
     gap: 20px;
     font-size: 15px;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  a :global(.icon) {
+    color: var(--subtle);
+  }
+  a:hover :global(.icon) {
+    color: currentColor;
   }
 </style>

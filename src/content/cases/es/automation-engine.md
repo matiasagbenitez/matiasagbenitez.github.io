@@ -1,19 +1,19 @@
 ---
 title: Un motor de automatizaciones que se prueba en sombra
-summary: Reglas por compañía sin programar, ejecución en sombra antes de pasar a vivo, leases con fencing y espera humana.
+summary: Reglas configurables sin programar, ejecución en sombra antes de pasar a vivo, leases con fencing y espera humana.
 tags: [arquitectura orientada a eventos, leases y fencing, idempotencia, shadow mode, human-in-the-loop]
 order: 2
 ---
 
 ## El problema
 
-Cada aseguradora quería reglas distintas sobre sus reclamos: qué hacer cuando llega un documento, cuándo cambiar un estado, cuándo esperar a una persona. Codificar cada variante no escalaba.
+Cada cliente de la plataforma quería reglas distintas sobre sus flujos: qué hacer cuando llega un documento, cuándo cambiar un estado, cuándo esperar a una persona. Codificar cada variante no escala.
 
 ## La decisión
 
-Separar el sistema en dos partes. Por un lado, **capacidades que producen hechos** sobre los reclamos. Por otro, **un motor que decide qué hacer con esos hechos**, configurable por compañía sin programar.
+Separar el sistema en dos partes. Por un lado, **capacidades que producen hechos** sobre las entidades del dominio. Por otro, **un motor que decide qué hacer con esos hechos**, configurable sin programar.
 
-## Cómo lo construí
+## Cómo está construido
 
 - **Antes de tocar nada**, una etapa inicial de tests de caracterización como red de seguridad.
 - **Modo sombra:** cada regla se ejecuta primero sin efectos y registra lo que *habría hecho*. Recién cuando el resultado convence, pasa a vivo.
