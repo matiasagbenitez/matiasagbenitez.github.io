@@ -145,7 +145,7 @@ export const ui = {
     live: 'In production',
     diagram: { heading: 'The flow, step by step', swipe: 'Swipe to see it all →', prev: 'Previous step', next: 'Next step', play: 'Play', pause: 'Pause' },
     linksNav: 'Links',
-    links: { github: 'GitHub', linkedin: 'LinkedIn', email: 'Email', whatsapp: 'WhatsApp', cv: 'Résumé (PDF)' },
+    links: { github: 'GitHub', linkedin: 'LinkedIn', email: 'Email', whatsapp: 'WhatsApp', cv: 'Resume (PDF)' },
     sections: {
       about: 'About',
       experience: 'Experience',
