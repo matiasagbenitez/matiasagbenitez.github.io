@@ -12,6 +12,6 @@ export const site = {
   email: 'matiasagbenitez@gmail.com' as string | undefined,
   /** International format, digits only, as wa.me expects it. */
   whatsapp: '5493743489088' as string | undefined,
-  /** Path under public/, e.g. '/cv.pdf'. Drop the file in public/ first. */
-  cv: undefined as string | undefined,
+  /** Résumé per language, served from public/cv/. */
+  cv: { es: '/cv/CV-Benitez-Matias-es.pdf', en: '/cv/CV-Benitez-Matias-en.pdf' } as Record<'es' | 'en', string> | undefined,
 };

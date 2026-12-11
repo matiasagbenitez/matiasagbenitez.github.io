@@ -23,7 +23,7 @@ const links = [
   { icon: 'linkedin', label: t.links.linkedin, href: site.linkedin },
   { icon: 'email', label: t.links.email, href: compact ? undefined : site.email && `mailto:${site.email}` },
   { icon: 'whatsapp', label: t.links.whatsapp, href: site.whatsapp && `https://wa.me/${site.whatsapp}` },
-  { icon: 'cv', label: t.links.cv, href: compact || !site.cv ? undefined : withBase(site.cv) },
+  { icon: 'cv', label: t.links.cv, href: compact || !site.cv ? undefined : withBase(site.cv[lang]) },
 ].filter((link): link is Link => Boolean(link.href));
 ---
 

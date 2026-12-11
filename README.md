@@ -32,7 +32,7 @@ npm run preview   # sirve dist/
 ## Pendiente antes de publicar
 
 1. Completar en `src/site.ts`: `city`, `linkedin`, `email` y `cv`. Los links vacíos no se muestran.
-2. Si agregás el CV, copiá el PDF a `public/` (por ejemplo `public/cv.pdf`) y poné `cv: '/cv.pdf'`.
+2. El CV está en `public/cv/` (un PDF por idioma). Se genera desde `~/linkedin/cv/cv-es.html` y `cv-en.html`; al actualizarlo, reemplazá los PDF.
 3. ~~Confirmar las fechas del freelance~~ (hecho: sep. 2023 – may. 2025).
 4. Mostrar los casos de estudio a Ravel antes de publicarlos.
 
